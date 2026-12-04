@@ -1,0 +1,101 @@
+{
+  "name": "@dpskk2/dsh-chatsync",
+  "version": "0.21.2",
+  "chatsyncBuild": "2026-11-06-release-0.21.2",
+  "description": "换台电脑，接着聊。同步会话、附件、设置和项目文件。",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "sync",
+    "backup",
+    "session-sync",
+    "workspace-sync",
+    "github",
+    "multi-device"
+  ],
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/build-client.mjs --check && node --test --test-concurrency=2 tests/*.test.mjs && eslint . && npm run format:check && tsc -p tsconfig.json",
+    "test:changed": "node scripts/test-changed.mjs",
+    "build:client": "node scripts/build-client.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "format": "prettier --write \"lib/**/*.{js,mjs}\" \"src/client/*.js\" \"scripts/*.mjs\" \"tests/**/*.mjs\" eslint.config.js",
+    "format:check": "prettier --check \"lib/**/*.{js,mjs}\" \"src/client/*.js\" \"scripts/*.mjs\" \"tests/**/*.mjs\" eslint.config.js"
+  },
+  "main": "lib/index.js",
+  "files": [
+    "lib",
+    "locale/*.json",
+    "icon.png",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "scripts/restart-dsh-desktop.ps1",
+    "docs/README.md",
+    "docs/getting-started.md",
+    "docs/configuration.md",
+    "docs/dsh-file-catalog.md",
+    "docs/sync-content.md",
+    "docs/data-repair-0.20.1.md",
+    "docs/assets",
+    "docs/release-0.21.2-validation.md",
+    "docs/dsh-0.2.1-rc.3-adaptation.md",
+    "docs/local-storage.md"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-primitives",
+        "slots"
+      ],
+      "platform": "web"
+    }
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dpskk2/dsh-chatsync.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dpskk2/dsh-chatsync/issues"
+  },
+  "homepage": "https://github.com/dpskk2/dsh-chatsync#readme",
+  "engines": {
+    "node": ">=24",
+    "dsh": ">=0.2.0-rc.1"
+  },
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./locale/*": "./locale/*"
+  },
+  "icon": "./icon.png",
+  "peerDependencies": {
+    "@deepseek-ai/dsh": ">=0.2.0-rc.1"
+  },
+  "peerDependenciesMeta": {
+    "@deepseek-ai/dsh": {
+      "optional": true
+    }
+  },
+  "overrides": {
+    "zod": "4.6.6"
+  },
+  "devDependencies": {
+    "@deepseek-ai/dsh-session-format-catalog": "0.2.2-rc.1",
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.19.2",
+    "eslint": "10.13.0",
+    "globals": "17.13.0",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3"
+  }
+}

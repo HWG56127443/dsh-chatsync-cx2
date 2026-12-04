@@ -1,0 +1,7 @@
+node_modules/
+*.log
+.cx2-tmp
+*.cx2-tmp
+.cx2-release-stage/
+.DS_Store
+Thumbs.db
