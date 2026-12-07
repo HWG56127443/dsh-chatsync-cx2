@@ -17,6 +17,7 @@ const TARGET = process.argv[2] ? path.resolve(process.argv[2]) : REPO;
 const RUN = path.join(TARGET, 'lib/engine/run.js');
 const GIT = path.join(TARGET, 'lib/engine/git-runner.js');
 const GUARD = path.join(TARGET, 'lib/send-guard.js');
+const SCHED = path.join(TARGET, 'lib/scheduler.js');
 const WS = path.join(TARGET, 'lib/engine/workspace-sync.js');
 const LARGE = path.join(TARGET, 'lib/large-files-release.js');
 
@@ -325,6 +326,61 @@ const CX2_HARD_TIMEOUT_MS = (ms) => Math.min(8 * 60 * 1000, Math.max(60 * 1000, 
         checked.add(id);
         return { allowed: true };
       }`,
+  },
+  // ---------- H 自动同步仅首次启动+退出 ----------
+  {
+    name: 'H1 进程级启动闸门常量',
+    file: SCHED,
+    marker: '[CX2-PATCH:STARTUP-ONLY-GATE]',
+    from: `export function createSyncScheduler({ loadConfig, sync, afterSync = () => {}, log = () => {}, clock = globalThis }) {`,
+    to: `// [CX2-PATCH:STARTUP-ONLY-GATE] 进程级启动同步闸门：同一 DSH 进程内插件被重新 apply 也只同步一次。
+// 用 Symbol.for 跨模块实例共享；进程退出后自动失效，下次启动仍会同步。
+const CX2_STARTUP_GATE = Symbol.for('dsh-chatsync.cx2.startupGate');
+export function createSyncScheduler({ loadConfig, sync, afterSync = () => {}, log = () => {}, clock = globalThis }) {`,
+  },
+  {
+    name: 'H2 禁用启动失败定时重试',
+    file: SCHED,
+    marker: '[CX2-PATCH:STARTUP-ONLY-RETRY]',
+    from: `  const retryLater = () => {
+    if (!enabled() || loadConfig().autoPullOnStart === false || retry) return;
+    retry = clock.setTimeout(
+      () => {
+        retry = null;
+        runStartup();
+      },
+      Math.min(60000, 15000 * 2 ** Math.min(failures++, 2)),
+    );
+    retry?.unref?.();
+  };`,
+    to: `  // [CX2-PATCH:STARTUP-ONLY-RETRY] 禁止失败后定时重试：自动同步只允许「首次启动」+「退出」两个时机。
+  // 启动同步失败时只记录结果，不再 15/30/60 秒反复重试；用户可手动点「立即同步」或等待下次启动/退出。
+  const retryLater = () => {
+    return;
+  };`,
+  },
+  {
+    name: 'H3 一次性启动闸门',
+    file: SCHED,
+    marker: '[CX2-PATCH:STARTUP-ONLY-ONCE]',
+    from: `  function refresh({ startup = false } = {}) {
+    if (startup && !startupAttempted) {
+      startupAttempted = true;
+      runStartup();
+    }
+    return enabled();
+  }`,
+    to: `  function refresh({ startup = false } = {}) {
+    // [CX2-PATCH:STARTUP-ONLY-ONCE] 进程级一次性启动闸门：
+    // 同一进程内插件被重新 apply（ scheduler 实例重建 ）时不再重复触发启动同步。
+    // 手动「立即同步」按钮和退出上传不受影响（走 runStartup / startExitSync，不经过 refresh 的 startup 分支）。
+    if (startup && !globalThis[CX2_STARTUP_GATE]) {
+      globalThis[CX2_STARTUP_GATE] = true;
+      startupAttempted = true;
+      runStartup();
+    }
+    return enabled();
+  }`,
   },
 ];
 
